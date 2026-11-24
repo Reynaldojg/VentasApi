@@ -27,6 +27,9 @@ public static class DependencyInjection
     {
         services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<IProductoServices, ProductoServices>();
+        services.AddScoped<IClienteServices, ClienteServices>();
+        // Auditoría compartida: cualquier service la pide en su constructor.
+        services.AddScoped<IAuditoriaService, AuditoriaService>();
         return services;
     }
 
