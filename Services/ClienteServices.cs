@@ -1,0 +1,92 @@
+using System;
+using VentasApi.Mapper;
+using VentasApi.Models;
+using VentasApi.Models.DTOS.ClienteDTO;
+using VentasApi.Operations;
+using VentasApi.Repository.IRepository;
+using VentasApi.Services.IServices;
+
+namespace VentasApi.Services;
+
+public class ClienteServices : IClienteServices
+{
+    private readonly IClienteRepository _ClientRp;
+    private readonly IAuditoriaService _Auditi;
+
+    public ClienteServices(IClienteRepository clienteRp, IAuditoriaService auditi)
+    {
+        _ClientRp = clienteRp;
+        _Auditi = auditi;
+    }
+
+    public async Task<OperationResult<ClienteDTO>> Add(CrearClienteDTO dto)
+    {
+        var cliente = dto.ToEntity();
+        var resultado = await _ClientRp.Add(cliente);
+
+        if(!resultado.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+        
+        await _Auditi.Registrar("Cliente", cliente.ID, "Agregar", null, cliente.ToDTO());
+
+        return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
+    }
+
+    public async Task<OperationResult<ClienteDTO>> Delete(int id)
+    {
+        var existe = await _ClientRp.GetById(id);
+        if(!existe.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(existe.Message);
+
+        var cliente = existe.Data;
+        var valorAnterior = cliente.ToDTO();
+
+        var resultado = await _ClientRp.Delete(cliente);
+        if(!resultado.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+        
+        await _Auditi.Registrar("Cliente", cliente.ID, "Eliminar", valorAnterior, null);
+
+        return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
+    }
+
+    public async Task<OperationResult<ICollection<ClienteDTO>>> GetAll()
+    {
+       var resultado = await _ClientRp.GetAll();
+
+       if(!resultado.IsSuccess)
+            return OperationResult<ICollection<ClienteDTO>>.Failure(resultado.Message);
+        
+        return OperationResult<ICollection<ClienteDTO>>.Success(resultado.Data!.ToDTOListLINQ());
+    }
+
+    public async Task<OperationResult<ClienteDTO>> GetById(int id)
+    {
+        var resultado = await _ClientRp.GetById(id);
+
+        if(!resultado.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+        
+        return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
+    }
+
+    public async Task<OperationResult<ClienteDTO>> Update(int id, UpdateClienteDTO update)
+    {
+        var existe = await _ClientRp.GetById(id);
+        if(!existe.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(existe.Message);
+        
+        var cliente = existe.Data!;
+        var valorAnterior = cliente.ToDTO();
+
+        cliente.UpdateEntity(update);
+
+        var resultado = await _ClientRp.Update(cliente);
+        if(!resultado.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+        
+        await _Auditi.Registrar("Cliente", cliente.ID, "Actualizar", valorAnterior, cliente.ToDTO());
+
+        return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
+    }
+}

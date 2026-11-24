@@ -6,5 +6,6 @@ namespace VentasApi.Repository.IRepository;
 
 public interface IClienteRepository : IRepositoryBase<Cliente>
 {
-    
+    Task<bool> ExisteCedula(string cedula);
+    Task<bool> ExisteEmail(string  email);
 }
