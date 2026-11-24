@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using VentasApi.Mapper;
 using VentasApi.Models;
 using VentasApi.Models.DTOS.ProductoDTO;
@@ -12,25 +11,26 @@ namespace VentasApi.Services;
 public class ProductoServices : IProductoServices
 {
     private readonly IProductoRepository _ProducRp;
-    private readonly IAuditiEntityRepository _AuditiRp;
     private readonly ICategoriaRepository _CategoriaRp;
+    // La auditoría ahora es un service aparte que se inyecta (antes era el repository + un método privado).
+    private readonly IAuditoriaService _auditoria;
 
-    public ProductoServices(ICategoriaRepository categoriaRP, IAuditiEntityRepository AuditRp, IProductoRepository producRp)
+    public ProductoServices(ICategoriaRepository categoriaRP, IAuditoriaService auditoria, IProductoRepository producRp)
     {
         _ProducRp = producRp;
         _CategoriaRp = categoriaRP;
-        _AuditiRp = AuditRp;
+        _auditoria = auditoria;
 
     }
     public async Task<OperationResult<ProductoDTO>> Add(CrearProductoDTO dto)
     {
         if(await _ProducRp.ExisteNombre(dto.Nombre))
             return OperationResult<ProductoDTO>.Failure("Ya existe un producto con ese nombre");
-        
+
         var categoria = await _CategoriaRp.GetById(dto.CategoriaId);
         if(!categoria.IsSuccess)
             return OperationResult<ProductoDTO>.Failure($"No existe la categoría con id {dto.CategoriaId}");
-        
+
         var producto = dto.ToEntity();
         // Mejora: asignamos la categoría que ya trajimos al validar, así CategoriaNombre
         // no sale vacío en la respuesta ni en la auditoría. No se duplica: EF ya la conoce.
@@ -40,8 +40,8 @@ public class ProductoServices : IProductoServices
         if(!resultado.IsSuccess)
             return OperationResult<ProductoDTO>.Failure(resultado.Message);
 
-        await RegistrarAuditoria(producto.ID, "Agregar", null, JsonSerializer.Serialize(producto.toDTO()));
-        
+        await _auditoria.Registrar("Producto", producto.ID, "Agregar", null, producto.toDTO());
+
         return OperationResult<ProductoDTO>.Success(resultado.Data!.toDTO());
     }
 
@@ -50,15 +50,15 @@ public class ProductoServices : IProductoServices
         var existe = await _ProducRp.GetById(id);
         if(!existe.IsSuccess)
             return OperationResult<ProductoDTO>.Failure(existe.Message);
-        
+
         var producto = existe.Data!;
-        var valorAnterior = JsonSerializer.Serialize(producto.toDTO());
+        var valorAnterior = producto.toDTO();
 
         var resultado = await _ProducRp.Delete(producto);
         if(!resultado.IsSuccess)
             return OperationResult<ProductoDTO>.Failure(resultado.Message);
 
-        await RegistrarAuditoria(producto.ID, "Eliminar", valorAnterior, null);
+        await _auditoria.Registrar("Producto", producto.ID, "Eliminar", valorAnterior, null);
 
         return OperationResult<ProductoDTO>.Success(resultado.Data!.toDTO());
     }
@@ -69,7 +69,7 @@ public class ProductoServices : IProductoServices
 
         if(!resultado.IsSuccess)
             return OperationResult<ICollection<ProductoDTO>>.Failure(resultado.Message);
-        
+
         return OperationResult<ICollection<ProductoDTO>>.Success(resultado.Data!.ToDTOListLINQ());
     }
 
@@ -79,7 +79,7 @@ public class ProductoServices : IProductoServices
 
         if(!resultado.IsSuccess)
             return OperationResult<ProductoDTO>.Failure(resultado.Message);
-        
+
         return OperationResult<ProductoDTO>.Success(resultado.Data!.toDTO());
     }
 
@@ -97,9 +97,10 @@ public class ProductoServices : IProductoServices
         var categoria = await _CategoriaRp.GetById(update.CategoriaId);
         if(!categoria.IsSuccess)
             return OperationResult<ProductoDTO>.Failure($"No existe la categoría con id {update.CategoriaId}");
-        
+
         var producto = existe.Data!;
-        var valorAnterior = JsonSerializer.Serialize(producto.toDTO());
+        // toDTO() crea un objeto NUEVO, así que guarda una copia de cómo estaba antes del cambio.
+        var valorAnterior = producto.toDTO();
 
         producto.UpdateEntity(update);
         // Mejora: si cambiaron de categoría, ponemos la nueva para que CategoriaNombre salga actualizado.
@@ -108,23 +109,9 @@ public class ProductoServices : IProductoServices
         var resultado = await _ProducRp.Update(producto);
         if(!resultado.IsSuccess)
             return OperationResult<ProductoDTO>.Failure(resultado.Message);
-        
-        await RegistrarAuditoria(producto.ID, "Actualizar", valorAnterior, JsonSerializer.Serialize(producto.toDTO()));
+
+        await _auditoria.Registrar("Producto", producto.ID, "Actualizar", valorAnterior, producto.toDTO());
 
         return OperationResult<ProductoDTO>.Success(resultado.Data!.toDTO());
     }
-
-    private async Task RegistrarAuditoria(int entityId, string Operation, string? oldValues, string? newValues)
-    {
-        await _AuditiRp.Add(new AuditiEntity
-        {
-           EntityName = "Producto",
-           EntityId = entityId,
-           OperationType = Operation,
-           OldValues = oldValues,
-           NewValues = newValues 
-        });
-    }
-
-    
 }
