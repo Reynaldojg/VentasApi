@@ -65,4 +65,14 @@ public class ClienteRepository : RepositoryBase, IClienteRepository
         
         return OperationResult<Cliente>.Success(cliente,"El cliente fue Actualizado con exito");
     }
+
+    public async Task<bool> ExisteCedula(string cedula)
+    {
+        return await _db.Clientes.AnyAsync(c => c.Cedula == cedula);
+    }
+
+    public async Task<bool> ExisteEmail(string email)
+    {
+        return await _db.Clientes.AnyAsync(e => e.Email == email);
+    }
 }
