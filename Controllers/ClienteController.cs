@@ -61,6 +61,18 @@ namespace VentasApi.Controllers
             return Ok(resultado.Data);
         }
 
+        [HttpPatch("{id}")]
+        public async Task<ActionResult<ClienteDTO>> Patch(int id, PatchClienteDTO dTO)
+        {
+            
+            var resultado = await _ClientService.Patch(id, dTO);
+
+            if(!resultado.IsSuccess)
+                return NotFound(resultado.Message);
+            
+            return Ok(resultado.Data);
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<ClienteDTO>> Delete(int id)
         {

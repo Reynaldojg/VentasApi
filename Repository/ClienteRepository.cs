@@ -21,7 +21,7 @@ public class ClienteRepository : RepositoryBase, IClienteRepository
         var resultado = await SaveChanges();
 
         if(!resultado.IsSuccess)
-            return OperationResult<Cliente>.Failure("error al agregar al cliente");
+            return OperationResult<Cliente>.Failure(resultado.Message);
         
         return OperationResult<Cliente>.Success(cliente);
     }
@@ -32,7 +32,7 @@ public class ClienteRepository : RepositoryBase, IClienteRepository
         var resultado = await SaveChanges();
 
         if(!resultado.IsSuccess)
-            return OperationResult<Cliente>.Failure("Error al eliminar al cliente");
+            return OperationResult<Cliente>.Failure(resultado.Message);
         
         return OperationResult<Cliente>.Success(cliente,"El cliente fue eliminado con existo");
     }
@@ -61,7 +61,7 @@ public class ClienteRepository : RepositoryBase, IClienteRepository
        var resultado = await SaveChanges();
 
        if(!resultado.IsSuccess)
-            return OperationResult<Cliente>.Failure("Error al actualizar al cliente");
+            return OperationResult<Cliente>.Failure(resultado.Message);
         
         return OperationResult<Cliente>.Success(cliente,"El cliente fue Actualizado con exito");
     }

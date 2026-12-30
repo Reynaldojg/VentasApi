@@ -21,14 +21,15 @@ public class ClienteServices : IClienteServices
 
     public async Task<OperationResult<ClienteDTO>> Add(CrearClienteDTO dto)
     {
-        var cliente = dto.ToEntity();
-        var resultado = await _ClientRp.Add(cliente);
-
         if(await _ClientRp.ExisteCedula(dto.Cedula))
-            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+            return OperationResult<ClienteDTO>.Failure("Ya existe un cliente con esa Cedula");
         
         if(await _ClientRp.ExisteEmail(dto.Email))
-            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+            return OperationResult<ClienteDTO>.Failure("Ya existe un cliente con ese Email");
+
+
+        var cliente = dto.ToEntity();
+        var resultado = await _ClientRp.Add(cliente);
 
         if(!resultado.IsSuccess)
             return OperationResult<ClienteDTO>.Failure(resultado.Message);
@@ -74,6 +75,32 @@ public class ClienteServices : IClienteServices
         if(!resultado.IsSuccess)
             return OperationResult<ClienteDTO>.Failure(resultado.Message);
         
+        return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
+    }
+
+    public async Task<OperationResult<ClienteDTO>> Patch(int id, PatchClienteDTO patch)
+    {
+        var existe = await _ClientRp.GetById(id);
+        if(!existe.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(existe.Message);
+        
+        var cliente = existe.Data!;
+
+        if(cliente.Cedula != patch.Cedula && await _ClientRp.ExisteCedula(patch.Cedula))
+         return OperationResult<ClienteDTO>.Failure("ya existe esa cedula");
+
+        if(cliente.Email != patch.Email && await _ClientRp.ExisteEmail(patch.Email))
+            return OperationResult<ClienteDTO>.Failure("ya existe ese email");
+        var valorAnterior = cliente.ToDTO();
+
+        cliente.PatchClienteEntity(patch);
+
+        var resultado = await _ClientRp.Update(cliente);
+        if(!resultado.IsSuccess)
+            return OperationResult<ClienteDTO>.Failure(resultado.Message);
+        
+        await _Auditi.Registrar("Cliente", cliente.ID, "Actualizar", valorAnterior, cliente.ToDTO());
+
         return OperationResult<ClienteDTO>.Success(resultado.Data!.ToDTO());
     }
 

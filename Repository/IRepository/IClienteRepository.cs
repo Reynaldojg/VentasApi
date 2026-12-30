@@ -1,5 +1,6 @@
 using System;
 using VentasApi.Models;
+using VentasApi.Operations;
 using VentasApi.Repository.IRepository.IRepositoryBase;
 
 namespace VentasApi.Repository.IRepository;

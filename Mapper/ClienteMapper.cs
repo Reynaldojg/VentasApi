@@ -43,6 +43,17 @@ public static class ClienteMapper
         cliente.Direccion = updateClienteDTO.Direccion;
     }
 
+    public static void PatchClienteEntity(this Cliente cliente, PatchClienteDTO patchClienteDTO)
+    {
+        if(patchClienteDTO.Nombre != null) cliente.Nombre = patchClienteDTO.Nombre;
+        if (patchClienteDTO.Apellido != null)  cliente.Apellido = patchClienteDTO.Apellido;
+        if (patchClienteDTO.Cedula != null)    cliente.Cedula = patchClienteDTO.Cedula;
+        if (patchClienteDTO.Telefono != null)  cliente.Telefono = patchClienteDTO.Telefono;
+        if (patchClienteDTO.Email != null)     cliente.Email = patchClienteDTO.Email;
+        if(patchClienteDTO.Direccion != null) cliente.Direccion = patchClienteDTO.Direccion;
+
+    }
+
     public static List<ClienteDTO> ToDTOListLINQ(this ICollection<Cliente> clientes)
     {
         return clientes.Select(c => c.ToDTO()).ToList();
